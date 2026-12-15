@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Addizioni per Amelia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-blue-50 min-h-screen flex flex-col items-center justify-center font-[Comic_Sans_MS]">
+
+    <div class="flex items-start gap-4 text-5xl font-bold text-gray-700">
+        
+        <div class="flex flex-col items-center w-32">
+            <input type="number" id="num1" placeholder="?" 
+                   class="w-24 h-20 text-center border-4 border-gray-300 rounded-xl text-5xl focus:outline-none focus:border-blue-400"
+                   oninput="updateDots('num1', 'dots1')">
+            <div id="dots1" class="hidden flex-wrap justify-center mt-4 gap-2 w-full transition-all"></div>
+        </div>
+
+        <span class="mt-4">+</span>
+
+        <div class="flex flex-col items-center w-32">
+            <input type="number" id="num2" placeholder="?" 
+                   class="w-24 h-20 text-center border-4 border-gray-300 rounded-xl text-5xl focus:outline-none focus:border-blue-400"
+                   oninput="updateDots('num2', 'dots2')">
+            <div id="dots2" class="hidden flex-wrap justify-center mt-4 gap-2 w-full transition-all"></div>
+        </div>
+
+        <span class="mt-4">=</span>
+
+        <div class="flex flex-col items-center w-32">
+            <input type="number" id="userSum" 
+                   class="w-24 h-20 text-center border-4 border-gray-300 rounded-xl text-5xl focus:outline-none focus:border-blue-400">
+        </div>
+    </div>
+
+    <div class="flex gap-4 mt-16">
+        <button onclick="toggleHints()" 
+                class="px-8 py-4 text-2xl font-bold text-white bg-yellow-400 rounded-2xl hover:bg-yellow-500 transition shadow-lg">
+            Hint 💡
+        </button>
+
+        <button onclick="checkSum()" 
+                class="px-10 py-4 text-2xl font-bold text-white bg-green-500 rounded-2xl hover:bg-green-600 transition shadow-lg">
+            Controlla
+        </button>
+    </div>
+
+    <div id="result-emoji" class="mt-8 text-8xl h-32 flex items-center justify-center"></div>
+
+    <script>
+        function checkSum() {
+            const n1 = parseFloat(document.getElementById('num1').value);
+            const n2 = parseFloat(document.getElementById('num2').value);
+            const userRes = parseFloat(document.getElementById('userSum').value);
+            const feedback = document.getElementById('result-emoji');
+
+            if (isNaN(n1) || isNaN(n2) || isNaN(userRes)) return; 
+
+            if (n1 + n2 === userRes) {
+                feedback.innerHTML = "😊 ❤️";
+            } else {
+                feedback.innerHTML = "😢";
+            }
+        }
+
+        function updateDots(inputId, containerId) {
+            const val = parseInt(document.getElementById(inputId).value);
+            const container = document.getElementById(containerId);
+            
+            container.innerHTML = ''; 
+
+            if (isNaN(val) || val < 0) return;
+            
+            const limit = Math.min(val, 50); 
+
+            for (let i = 0; i < limit; i++) {
+                const dot = document.createElement('div');
+                // Added 'cursor-pointer' and hover effect
+                dot.className = 'w-5 h-5 bg-blue-500 rounded-full cursor-pointer hover:bg-blue-400 transition-colors'; 
+                
+                // Add click handler to turn red
+                dot.onclick = function() {
+                    // 'this' refers to the element clicked
+                    this.classList.remove('bg-blue-500', 'hover:bg-blue-400');
+                    this.classList.add('bg-red-500');
+                };
+
+                container.appendChild(dot);
+            }
+        }
+
+        function toggleHints() {
+            const dots1 = document.getElementById('dots1');
+            const dots2 = document.getElementById('dots2');
+
+            const toggle = (el) => {
+                if (el.classList.contains('hidden')) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            };
+
+            toggle(dots1);
+            toggle(dots2);
+        }
+    </script>
+</body>
+</html>

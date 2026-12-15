@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8765", "--directory", "calcul-en-colonnes"],
       "port": 8765
+    },
+    {
+      "name": "pair-impair",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8766", "--directory", "pair-impair"],
+      "port": 8766
     }
   ]
 }
