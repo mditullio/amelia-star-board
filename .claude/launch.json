@@ -4,14 +4,38 @@
     {
       "name": "calcul",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "calcul-en-colonnes"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "calcul-en-colonnes"
+      ],
       "port": 8765
     },
     {
       "name": "pair-impair",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8766", "--directory", "pair-impair"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--directory",
+        "pair-impair"
+      ],
       "port": 8766
+    },
+    {
+      "name": "animal-cache",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8767",
+        "--directory",
+        "animal-cache"
+      ],
+      "port": 8767
     }
   ]
 }

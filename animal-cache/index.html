@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qui se cache ?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --fond: #e3f4ff;
+  --carte: #ffffff;
+  --bleu: #1d5fa8;
+  --bleu-clair: #a9cdf2;
+  --texte: #1f3550;
+  --plein: #3b82f6;
+  --animal: #f59e0b;
+  --animal-fond: #fff4dc;
+  --ok: #22a35a;
+  --faux: #e5484d;
+  --ombre: 0 8px 30px #2b6cb033;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background:
+    radial-gradient(ellipse 600px 400px at 0% 0%, #d4ecff 0%, transparent 70%),
+    radial-gradient(ellipse 500px 400px at 100% 100%, #e0fff1 0%, transparent 70%),
+    var(--fond);
+  font-family: 'Nunito', 'Segoe UI', sans-serif;
+  color: var(--texte);
+  user-select: none;
+}
+button { font-family: inherit; cursor: pointer; border: none; }
+.cache { display: none !important; }
+.ecran { display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px 16px; }
+.ecran.actif { display: flex; }
+
+.titre { font-family: 'Baloo 2', sans-serif; font-size: clamp(40px, 6vw, 64px); color: var(--bleu); text-align: center; line-height: 1; }
+.sous-titre { font-size: 22px; font-weight: 700; text-align: center; max-width: 560px; }
+.animaux-defile { font-size: 46px; letter-spacing: 6px; }
+.total-etoiles { font-size: 26px; font-weight: 900; color: #b7791f; background: #fff6d6; border: 3px solid #ffd96b; padding: 6px 22px; border-radius: 99px; }
+
+.niveaux { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.niveau {
+  background: var(--carte); border: 4px solid var(--bleu-clair); border-radius: 22px;
+  padding: 16px 20px; width: 220px; text-align: center; box-shadow: var(--ombre); color: var(--texte);
+  transition: transform .15s;
+}
+.niveau:hover { transform: translateY(-3px); }
+.niveau.choisi { border-color: var(--bleu); background: #f0f7ff; }
+.niveau b { display: block; font-size: 20px; font-weight: 900; color: var(--bleu); }
+.niveau span { display: block; font-size: 24px; font-weight: 800; margin-top: 6px; white-space: nowrap; }
+.niveau small { display: block; font-size: 15px; margin-top: 4px; }
+
+.btn-gros { font-size: 30px; font-weight: 900; color: #fff; background: var(--ok); padding: 14px 44px; border-radius: 22px; box-shadow: 0 6px 0 #17803f; }
+.btn-gros:active { transform: translateY(4px); box-shadow: 0 2px 0 #17803f; }
+.btn-moyen { font-size: 22px; font-weight: 800; color: var(--bleu); background: #fff; padding: 10px 26px; border-radius: 18px; border: 3px solid var(--bleu-clair); }
+
+/* ── Jeu ── */
+#ecran-jeu { justify-content: flex-start; gap: 18px; }
+.barre-haut { width: 100%; max-width: 900px; display: flex; align-items: center; gap: 12px; }
+.btn-rond { width: 54px; height: 54px; border-radius: 50%; background: #fff; font-size: 26px; box-shadow: var(--ombre); flex-shrink: 0; }
+.progression { flex: 1; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.progression i { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--bleu-clair); font-style: normal; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.progression i.fait { background: #fff6d6; border-color: #ffd96b; }
+.progression i.encours { border-color: var(--bleu); transform: scale(1.2); }
+
+.question { font-size: clamp(22px, 3.2vw, 30px); font-weight: 800; text-align: center; min-height: 40px; }
+
+.equation {
+  background: var(--carte); border-radius: 28px; box-shadow: var(--ombre);
+  padding: 22px 32px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center;
+  font-family: 'Baloo 2', sans-serif; font-size: clamp(56px, 9vw, 96px); line-height: 1;
+}
+.equation .op { color: #8aa4c2; }
+.equation .nb { color: var(--texte); min-width: .6em; text-align: center; }
+.animal-case {
+  position: relative; min-width: 1.25em; height: 1.25em; border-radius: 22px;
+  background: var(--animal-fond); border: 5px dashed var(--animal);
+  display: flex; align-items: center; justify-content: center; font-size: .85em;
+}
+.animal-case .rep { position: absolute; bottom: -8px; right: -10px; font-size: 38px; background: var(--animal); color: #fff; border-radius: 14px; padding: 0 10px; min-width: 40px; text-align: center; }
+.animal-case.trouve { border-style: solid; border-color: var(--ok); background: #dcf7e6; animation: hop .5s; }
+.animal-case.trouve .rep { background: var(--ok); }
+.equation.secoue { animation: secoue .4s; }
+@keyframes hop { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+@keyframes secoue { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+
+/* Aide : petits ronds */
+.aide { background: #fff; border-radius: 22px; padding: 14px 20px; box-shadow: var(--ombre); max-width: 860px; text-align: center; }
+.aide p { font-size: 19px; font-weight: 700; margin-bottom: 10px; }
+.ronds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.groupe { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border-radius: 16px; max-width: 330px; justify-content: center; }
+.groupe.g-animal { border: 3px dashed var(--animal); background: var(--animal-fond); }
+.rond { width: 30px; height: 30px; border-radius: 50%; background: var(--plein); display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.rond.a { background: #fff; border: 3px dashed var(--animal); cursor: pointer; }
+.rond.a.compte { background: var(--animal); border-style: solid; color: #fff; font-weight: 900; font-size: 16px; }
+.rond.barre { background: #cbd5e1; position: relative; }
+.rond.barre::after { content: ''; position: absolute; width: 36px; height: 4px; background: var(--faux); transform: rotate(-45deg); border-radius: 2px; }
+.signe { font-size: 30px; font-weight: 900; color: #8aa4c2; }
+
+/* Clavier */
+.clavier { display: grid; grid-template-columns: repeat(6, 64px); gap: 10px; }
+.clavier button { height: 64px; border-radius: 18px; background: #fff; font-size: 32px; font-weight: 900; color: var(--texte); box-shadow: 0 5px 0 var(--bleu-clair); }
+.clavier button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--bleu-clair); }
+.clavier .k-ok { background: var(--ok); color: #fff; box-shadow: 0 5px 0 #17803f; grid-column: span 2; }
+.clavier .k-eff { background: #ffe4e4; box-shadow: 0 5px 0 #f3b5b5; }
+.actions { display: flex; gap: 14px; }
+.btn-aide { font-size: 22px; font-weight: 800; background: #ffd54a; color: #6b4a00; padding: 10px 24px; border-radius: 18px; box-shadow: 0 5px 0 #d8a800; }
+.btn-suivant { font-size: 24px; font-weight: 900; background: var(--bleu); color: #fff; padding: 10px 30px; border-radius: 18px; box-shadow: 0 5px 0 #123f73; }
+.message { font-size: 26px; font-weight: 900; min-height: 36px; }
+.message.ok { color: var(--ok); }
+.message.faux { color: var(--faux); }
+
+/* Fin */
+.fin-boite { background: #fff; border-radius: 30px; padding: 30px 40px; box-shadow: var(--ombre); text-align: center; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+.fin-titre { font-family: 'Baloo 2', sans-serif; font-size: 48px; color: var(--bleu); }
+.fin-etoiles { font-size: 44px; }
+.fin-message { font-size: 22px; font-weight: 700; }
+.fin-boutons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 520px) {
+  .clavier { grid-template-columns: repeat(4, 60px); }
+  .clavier button { height: 56px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═════════ ACCUEIL ═════════ -->
+<section id="ecran-accueil" class="ecran actif">
+  <h1 class="titre">Qui se cache ?</h1>
+  <div class="animaux-defile">🐱 🐰 🐢 🐝 🐟 🦊</div>
+  <p class="sous-titre">Un animal se cache derrière un nombre.<br>Trouve combien il vaut !</p>
+  <div class="total-etoiles">⭐ <span id="acc-etoiles">0</span> étoiles</div>
+  <div id="niveaux" class="niveaux"></div>
+  <button id="btn-jouer" class="btn-gros">Jouer ▶</button>
+</section>
+
+<!-- ═════════ JEU ═════════ -->
+<section id="ecran-jeu" class="ecran">
+  <header class="barre-haut">
+    <button id="btn-maison" class="btn-rond" title="Accueil">🏠</button>
+    <div id="progression" class="progression"></div>
+    <button id="btn-voix" class="btn-rond" title="Écouter la question">🔊</button>
+  </header>
+
+  <div id="question" class="question"></div>
+  <div id="equation" class="equation"></div>
+  <div id="message" class="message"></div>
+  <div id="aide" class="aide cache"></div>
+
+  <div id="clavier" class="clavier"></div>
+  <div class="actions">
+    <button id="btn-aide" class="btn-aide">💡 Aide</button>
+    <button id="btn-suivant" class="btn-suivant cache">Suivant ➜</button>
+  </div>
+</section>
+
+<!-- ═════════ FIN ═════════ -->
+<section id="ecran-fin" class="ecran">
+  <div class="fin-boite">
+    <div class="fin-titre">Bravo Amelia ! 🎉</div>
+    <div id="fin-etoiles" class="fin-etoiles"></div>
+    <div id="fin-message" class="fin-message"></div>
+    <div class="fin-boutons">
+      <button id="btn-encore" class="btn-gros">Encore ! 🔁</button>
+      <button id="btn-fin-maison" class="btn-moyen">🏠 Accueil</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// ─────────────────────────────────────────────
+//  Données
+// ─────────────────────────────────────────────
+const ANIMAUX = [
+  { e: '🐱', nom: 'le chat' },      { e: '🐰', nom: 'le lapin' },
+  { e: '🐢', nom: 'la tortue' },    { e: '🐝', nom: "l'abeille" },
+  { e: '🐟', nom: 'le poisson' },   { e: '🐶', nom: 'le chien' },
+  { e: '🦊', nom: 'le renard' },    { e: '🐸', nom: 'la grenouille' },
+  { e: '🐼', nom: 'le panda' },     { e: '🦁', nom: 'le lion' },
+  { e: '🐧', nom: 'le pingouin' },  { e: '🐞', nom: 'la coccinelle' },
+  { e: '🐨', nom: 'le koala' },     { e: '🐷', nom: 'le cochon' },
+];
+
+const NIVEAUX = [
+  { nom: 'Niveau 1', ex: '3 + 🐱 = 7', aide: 'Additions jusqu’à 10', types: ['a+x', 'x+a'], max: 10 },
+  { nom: 'Niveau 2', ex: '9 − 🐰 = 5', aide: 'Plus et moins jusqu’à 10', types: ['a+x', 'x+a', 'c-x'], max: 10 },
+  { nom: 'Niveau 3', ex: '🐢 + 🐢 = 8', aide: 'Tout, jusqu’à 20', types: ['a+x', 'x+a', 'c-x', 'x-a', 'x+x'], max: 20 },
+];
+
+const NB_EXERCICES = 8;
+const CLE = 'qui-se-cache-v1';
+
+// ─────────────────────────────────────────────
+//  Outils
+// ─────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const hasard = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+const choisir = t => t[Math.floor(Math.random() * t.length)];
+
+function charger() {
+  try { return Object.assign({ etoiles: 0, niveau: 0 }, JSON.parse(localStorage.getItem(CLE))); }
+  catch { return { etoiles: 0, niveau: 0 }; }
+}
+function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); }
+
+function parler(texte) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texte);
+  u.lang = 'fr-FR'; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
+function capitale(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ─────────────────────────────────────────────
+//  Génération des exercices
+//  x = valeur cachée. Les nombres restent ≤ max, x ≥ 1.
+// ─────────────────────────────────────────────
+function creerExercice(niveau, animal) {
+  const { types, max } = NIVEAUX[niveau];
+  const type = choisir(types);
+  let a, c, x;
+  switch (type) {
+    case 'a+x': case 'x+a':          // a + x = c
+      c = hasard(3, max); x = hasard(1, c - 1); a = c - x; break;
+    case 'c-x':                       // c − x = a
+      c = hasard(3, max); x = hasard(1, c - 1); a = c - x; break;
+    case 'x-a':                       // x − a = c
+      x = hasard(3, max); a = hasard(1, x - 1); c = x - a; break;
+    case 'x+x':                       // x + x = c
+      x = hasard(1, Math.floor(max / 2)); c = 2 * x; break;
+  }
+  return { type, a, c, x, animal };
+}
+
+function creerSession(niveau) {
+  const liste = [];
+  let dernier = null;
+  while (liste.length < NB_EXERCICES) {
+    let animal;
+    do { animal = choisir(ANIMAUX); } while (animal === dernier);
+    const ex = creerExercice(niveau, animal);
+    // pas deux fois la même équation dans une session
+    if (liste.some(e => e.type === ex.type && e.a === ex.a && e.c === ex.c && e.x === ex.x)) continue;
+    liste.push(ex); dernier = animal;
+  }
+  return liste;
+}
+
+// ─────────────────────────────────────────────
+//  État
+// ─────────────────────────────────────────────
+const etat = charger();
+let session = [], indice = 0, saisie = '', erreurs = 0, etoilesSession = 0, fini = false;
+
+// ─────────────────────────────────────────────
+//  Accueil
+// ─────────────────────────────────────────────
+function afficherAccueil() {
+  $('acc-etoiles').textContent = etat.etoiles;
+  $('niveaux').innerHTML = '';
+  NIVEAUX.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = 'niveau' + (i === etat.niveau ? ' choisi' : '');
+    b.innerHTML = `<b>${n.nom}</b><span>${n.ex}</span><small>${n.aide}</small>`;
+    b.onclick = () => { etat.niveau = i; sauver(); afficherAccueil(); };
+    $('niveaux').appendChild(b);
+  });
+  montrer('ecran-accueil');
+}
+
+function montrer(id) {
+  document.querySelectorAll('.ecran').forEach(e => e.classList.toggle('actif', e.id === id));
+}
+
+// ─────────────────────────────────────────────
+//  Jeu
+// ─────────────────────────────────────────────
+function demarrer() {
+  session = creerSession(etat.niveau);
+  indice = 0; etoilesSession = 0;
+  montrer('ecran-jeu');
+  afficherExercice();
+}
+
+function texteQuestion(ex) {
+  return `Combien vaut ${ex.animal.nom} ?`;
+}
+
+function caseAnimal(ex) {
+  return `<span class="animal-case">${ex.animal.e}<span class="rep">${saisie || '?'}</span></span>`;
+}
+
+function afficherEquation() {
+  const ex = session[indice];
+  const A = caseAnimal(ex);
+  const n = v => `<span class="nb">${v}</span>`;
+  const o = s => `<span class="op">${s}</span>`;
+  let h;
+  switch (ex.type) {
+    case 'a+x': h = n(ex.a) + o('+') + A + o('=') + n(ex.c); break;
+    case 'x+a': h = A + o('+') + n(ex.a) + o('=') + n(ex.c); break;
+    case 'c-x': h = n(ex.c) + o('−') + A + o('=') + n(ex.a); break;
+    case 'x-a': h = A + o('−') + n(ex.a) + o('=') + n(ex.c); break;
+    case 'x+x': h = A + o('+') + A + o('=') + n(ex.c); break;
+  }
+  $('equation').innerHTML = h;
+  if (fini) $('equation').querySelectorAll('.animal-case').forEach(c => c.classList.add('trouve'));
+}
+
+function afficherProgression() {
+  $('progression').innerHTML = session.map((_, i) =>
+    `<i class="${i < indice ? 'fait' : ''} ${i === indice ? 'encours' : ''}">${i < indice ? '⭐' : ''}</i>`
+  ).join('');
+}
+
+function afficherExercice() {
+  const ex = session[indice];
+  saisie = ''; erreurs = 0; fini = false;
+  $('question').textContent = texteQuestion(ex);
+  $('message').textContent = ''; $('message').className = 'message';
+  $('aide').classList.add('cache');
+  $('btn-suivant').classList.add('cache');
+  $('btn-aide').classList.remove('cache');
+  $('clavier').classList.remove('cache');
+  afficherProgression();
+  afficherEquation();
+  parler(texteQuestion(ex));
+}
+
+// ── Clavier ──
+function construireClavier() {
+  const touches = ['1','2','3','4','5','6','7','8','9','0','⌫','✓'];
+  $('clavier').innerHTML = '';
+  touches.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    if (t === '✓') b.className = 'k-ok';
+    if (t === '⌫') b.className = 'k-eff';
+    b.onclick = () => touche(t);
+    $('clavier').appendChild(b);
+  });
+}
+
+function touche(t) {
+  if (fini) return;
+  if (t === '⌫') saisie = saisie.slice(0, -1);
+  else if (t === '✓') return verifier();
+  else if (saisie.length < 2) saisie = (saisie === '0' ? '' : saisie) + t;
+  afficherEquation();
+}
+
+function verifier() {
+  if (!saisie) return;
+  const ex = session[indice];
+  const v = parseInt(saisie, 10);
+  if (v === ex.x) {
+    fini = true;
+    if (erreurs === 0) etoilesSession++;
+    afficherEquation();
+    const phrase = `Oui ! ${capitale(ex.animal.nom)} vaut ${ex.x}.`;
+    $('message').textContent = (erreurs === 0 ? '⭐ ' : '👍 ') + phrase;
+    $('message').className = 'message ok';
+    parler(phrase);
+    $('clavier').classList.add('cache');
+    $('btn-aide').classList.add('cache');
+    $('btn-suivant').classList.remove('cache');
+  } else {
+    erreurs++;
+    const eq = $('equation');
+    eq.classList.remove('secoue'); void eq.offsetWidth; eq.classList.add('secoue');
+    saisie = '';
+    afficherEquation();
+    $('message').textContent = 'Pas tout à fait… essaie encore !';
+    $('message').className = 'message faux';
+    parler('Pas tout à fait. Essaie encore !');
+    if (erreurs >= 2) montrerAide();
+  }
+}
+
+// ── Aide : des ronds à compter ──
+function ronds(nb, classe, contenu = '') {
+  return Array.from({ length: nb }, () => `<span class="rond ${classe}">${contenu}</span>`).join('');
+}
+
+function montrerAide() {
+  const ex = session[indice];
+  const e = ex.animal.e;
+  const gA = (inner) => `<div class="groupe g-animal">${inner}</div>`;
+  const g = (inner) => `<div class="groupe">${inner}</div>`;
+  const s = t => `<span class="signe">${t}</span>`;
+  const animalRonds = nb => ronds(nb, 'a', '');
+  let texte, h;
+  switch (ex.type) {
+    case 'a+x':
+      texte = `Il faut ${ex.c} ronds en tout. Il y en a déjà ${ex.a}. Touche les ronds vides pour compter ceux qui manquent !`;
+      h = g(ronds(ex.a, '')) + s('+') + gA(animalRonds(ex.x)) + s('=') + s(ex.c);
+      break;
+    case 'x+a':
+      texte = `Il faut ${ex.c} ronds en tout. Il y en a déjà ${ex.a}. Touche les ronds vides pour compter ceux qui manquent !`;
+      h = gA(animalRonds(ex.x)) + s('+') + g(ronds(ex.a, '')) + s('=') + s(ex.c);
+      break;
+    case 'c-x':
+      texte = `On avait ${ex.c} ronds. Il en reste ${ex.a}. Combien sont partis ? Touche les ronds vides pour les compter !`;
+      h = g(ronds(ex.a, '') + animalRonds(ex.x));
+      break;
+    case 'x-a':
+      texte = `On en enlève ${ex.a} (barrés) et il en reste ${ex.c}. Compte tous les ronds : c'est ce que vaut ${ex.animal.nom} !`;
+      h = gA(ronds(ex.a, 'barre') + ronds(ex.c, ''));
+      break;
+    case 'x+x':
+      texte = `${capitale(ex.animal.nom)} a deux fois le même nombre. Partage les ${ex.c} ronds en deux groupes égaux, et touche les ronds d'un groupe pour les compter !`;
+      h = gA(animalRonds(ex.x)) + s('+') + gA(animalRonds(ex.x)) + s('=') + s(ex.c);
+      break;
+  }
+  $('aide').innerHTML = `<p>${e} ${texte}</p><div class="ronds">${h}</div>`;
+  $('aide').classList.remove('cache');
+
+  // Toucher les ronds vides : ils se numérotent 1, 2, 3…
+  let compteur = 0;
+  $('aide').querySelectorAll('.rond.a').forEach(r => {
+    r.onclick = () => {
+      if (r.classList.contains('compte')) return;
+      compteur++;
+      r.classList.add('compte');
+      r.textContent = compteur;
+    };
+  });
+  // pour x−a, on compte aussi les ronds pleins/barrés
+  if (ex.type === 'x-a') {
+    $('aide').querySelectorAll('.rond').forEach(r => {
+      r.style.cursor = 'pointer';
+      r.onclick = () => {
+        if (r.dataset.n) return;
+        compteur++;
+        r.dataset.n = compteur;
+        r.textContent = compteur;
+        r.style.color = '#fff'; r.style.fontWeight = '900'; r.style.fontSize = '15px';
+      };
+    });
+  }
+  parler(texte);
+}
+
+function suivant() {
+  indice++;
+  if (indice >= session.length) return terminer();
+  afficherExercice();
+}
+
+function terminer() {
+  etat.etoiles += etoilesSession;
+  sauver();
+  $('fin-etoiles').textContent = '⭐'.repeat(etoilesSession) || '💪';
+  const parfait = etoilesSession === session.length;
+  $('fin-message').textContent = parfait
+    ? `Parfait ! Tu as trouvé tous les animaux du premier coup !`
+    : `Tu as gagné ${etoilesSession} étoile${etoilesSession > 1 ? 's' : ''} sur ${session.length}.`;
+  montrer('ecran-fin');
+  parler(parfait ? 'Parfait ! Bravo Amelia !' : `Bravo Amelia ! Tu as gagné ${etoilesSession} étoiles.`);
+}
+
+// ── Clavier physique ──
+document.addEventListener('keydown', ev => {
+  if (!$('ecran-jeu').classList.contains('actif')) return;
+  if (/^[0-9]$/.test(ev.key)) touche(ev.key);
+  else if (ev.key === 'Backspace') touche('⌫');
+  else if (ev.key === 'Enter') { fini ? suivant() : touche('✓'); }
+});
+
+// ── Boutons ──
+$('btn-jouer').onclick = demarrer;
+$('btn-maison').onclick = afficherAccueil;
+$('btn-voix').onclick = () => parler(texteQuestion(session[indice]));
+$('btn-aide').onclick = montrerAide;
+$('btn-suivant').onclick = suivant;
+$('btn-encore').onclick = demarrer;
+$('btn-fin-maison').onclick = afficherAccueil;
+
+construireClavier();
+afficherAccueil();
+</script>
+</body>
+</html>
