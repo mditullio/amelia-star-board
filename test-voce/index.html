@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5fa8">
+<title>Test voce</title>
+<style>
+:root { --blu: #1d5fa8; --chiaro: #e3f4ff; --testo: #1f3550; --bordo: #c4dbf3; --ok: #22a35a; --ko: #e5484d; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--chiaro); color: var(--testo);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 26px; color: var(--blu); }
+.stato { font-size: 14px; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--bordo); }
+.stato.ko { color: var(--ko); border-color: var(--ko); }
+.card { background: #fff; border-radius: 16px; padding: 14px; border: 1px solid var(--bordo); display: flex; flex-direction: column; gap: 12px; }
+label { font-size: 14px; font-weight: 700; display: flex; flex-direction: column; gap: 6px; }
+textarea, select {
+  font: inherit; font-size: 17px; /* ≥16px: evita lo zoom automatico su iPhone */
+  width: 100%; padding: 10px 12px; border: 2px solid var(--bordo); border-radius: 12px; background: #fff; color: var(--testo);
+}
+textarea { min-height: 110px; resize: vertical; }
+select { min-height: 48px; }
+.riga { display: flex; gap: 10px; }
+.riga > * { flex: 1; min-width: 0; }
+.cursore span { display: flex; justify-content: space-between; }
+.cursore output { font-weight: 400; color: #5b7290; }
+input[type=range] { width: 100%; height: 36px; accent-color: var(--blu); }
+.frasi { display: flex; flex-wrap: wrap; gap: 8px; }
+.frasi button { font-size: 15px; padding: 8px 12px; border-radius: 99px; background: var(--chiaro); color: var(--blu); border: 1px solid var(--bordo); min-height: 40px; }
+.comandi { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); }
+.comandi button { font-size: 18px; font-weight: 800; min-height: 56px; border-radius: 14px; border: none; color: #fff; background: var(--blu); box-shadow: 0 4px 14px #1d5fa855; }
+.comandi #parla { background: var(--ok); }
+.comandi #stop { background: var(--ko); }
+button { cursor: pointer; font-family: inherit; touch-action: manipulation; }
+button:active { transform: scale(.97); }
+.check { flex-direction: row; align-items: center; font-weight: 400; gap: 8px; }
+.check input { width: 22px; height: 22px; }
+details summary { font-weight: 700; cursor: pointer; padding: 4px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eef3f9; vertical-align: top; }
+td button { font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--bordo); background: var(--chiaro); }
+.log { font-family: ui-monospace, Consolas, monospace; font-size: 12px; max-height: 160px; overflow: auto; white-space: pre-wrap; color: #5b7290; }
+.parola { background: #ffe58a; border-radius: 4px; }
+#anteprima { font-size: 17px; line-height: 1.5; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🔊 Test voce</h1>
+  <div id="stato" class="stato">Caricamento voci…</div>
+
+  <div class="card">
+    <label>Testo
+      <textarea id="testo">Combien vaut le chat ? Trois plus le chat égale sept.</textarea>
+    </label>
+    <div class="frasi" id="frasi"></div>
+    <div id="anteprima" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <div class="riga">
+      <label>Lingua <select id="lingua"></select></label>
+    </div>
+    <label>Voce <select id="voce"></select></label>
+    <label class="check"><input type="checkbox" id="solo-locali"> Solo voci locali (funzionano offline)</label>
+
+    <label class="cursore"><span>Velocità <output id="o-rate">0.9</output></span>
+      <input type="range" id="rate" min="0.5" max="2" step="0.1" value="0.9"></label>
+    <label class="cursore"><span>Tono <output id="o-pitch">1</output></span>
+      <input type="range" id="pitch" min="0" max="2" step="0.1" value="1"></label>
+    <label class="cursore"><span>Volume <output id="o-volume">1</output></span>
+      <input type="range" id="volume" min="0" max="1" step="0.1" value="1"></label>
+  </div>
+
+  <details class="card">
+    <summary>Tutte le voci (<span id="n-voci">0</span>)</summary>
+    <table><thead><tr><th>Nome</th><th>Lingua</th><th>Tipo</th><th></th></tr></thead><tbody id="tabella"></tbody></table>
+  </details>
+
+  <details class="card">
+    <summary>Eventi</summary>
+    <div id="log" class="log"></div>
+  </details>
+
+  <div class="comandi">
+    <button id="parla">▶ Parla</button>
+    <button id="pausa">⏸</button>
+    <button id="stop">⏹</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const sintesi = window.speechSynthesis;
+const FRASI = {
+  fr: ['Combien vaut le chat ?', 'Oui ! La tortue vaut sept.', 'Pas tout à fait… essaie encore !', 'Bravo Amelia !'],
+  it: ['Quanto vale il pesciolino?', 'Bravissima Amelia!', 'Tre più quattro fa sette.'],
+  en: ['How much is the cat worth?', 'Well done, Amelia!'],
+};
+let voci = [];
+
+function log(msg) {
+  const t = new Date().toLocaleTimeString();
+  $('log').textContent = `${t}  ${msg}\n` + $('log').textContent;
+}
+
+function stato(msg, ko = false) {
+  $('stato').textContent = msg;
+  $('stato').className = 'stato' + (ko ? ' ko' : '');
+}
+
+if (!sintesi) {
+  stato('Questo browser non supporta speechSynthesis.', true);
+  document.querySelectorAll('button, select, input, textarea').forEach(e => e.disabled = true);
+}
+
+// ── Voci ──
+// Le voci arrivano in modo asincrono (Chrome, Android): si ricaricano all'evento voiceschanged.
+function caricaVoci() {
+  voci = sintesi.getVoices();
+  if (!voci.length) return;
+  $('n-voci').textContent = voci.length;
+
+  const lingue = [...new Set(voci.map(v => v.lang.replace('_', '-').split('-')[0]))].sort();
+  const sel = $('lingua').value || (lingue.includes('fr') ? 'fr' : lingue[0]);
+  $('lingua').innerHTML = lingue.map(l => `<option value="${l}">${nomeLingua(l)} (${voci.filter(v => v.lang.startsWith(l)).length})</option>`).join('');
+  $('lingua').value = sel;
+  riempiVoci();
+
+  $('tabella').innerHTML = voci.map((v, i) =>
+    `<tr><td>${v.name}${v.default ? ' ⭐' : ''}</td><td>${v.lang}</td><td>${v.localService ? 'locale' : 'online'}</td>
+     <td><button data-i="${i}">▶</button></td></tr>`).join('');
+  $('tabella').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const v = voci[b.dataset.i];
+    $('lingua').value = v.lang.split(/[-_]/)[0]; $('solo-locali').checked = false; riempiVoci();
+    $('voce').value = v.name; parla();
+  });
+
+  const fr = voci.filter(v => v.lang.startsWith('fr')).length;
+  stato(`${voci.length} voci disponibili, ${fr} in francese.` + (fr ? '' : ' ⚠️ Nessuna voce francese: installane una nelle impostazioni di sistema.'), !fr);
+}
+
+function nomeLingua(c) {
+  try { return new Intl.DisplayNames(['it'], { type: 'language' }).of(c); } catch { return c; }
+}
+
+function riempiVoci() {
+  const l = $('lingua').value;
+  const prima = $('voce').value;
+  const lista = voci.filter(v => v.lang.startsWith(l) && (!$('solo-locali').checked || v.localService));
+  $('voce').innerHTML = lista.map(v => `<option value="${v.name}">${v.name} · ${v.lang}${v.localService ? '' : ' · online'}</option>`).join('')
+    || '<option value="">(nessuna voce)</option>';
+  if (lista.some(v => v.name === prima)) $('voce').value = prima;
+  const frasi = FRASI[l] || [];
+  $('frasi').innerHTML = frasi.map(f => `<button>${f}</button>`).join('');
+  $('frasi').querySelectorAll('button').forEach(b => b.onclick = () => { $('testo').value = b.textContent; parla(); });
+}
+
+// ── Parlare ──
+function parla() {
+  const testo = $('testo').value.trim();
+  if (!testo) return;
+  sintesi.cancel(); // Chrome: se non si annulla prima, a volte resta bloccato
+  const u = new SpeechSynthesisUtterance(testo);
+  const v = voci.find(v => v.name === $('voce').value);
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = $('lingua').value;
+  u.rate = +$('rate').value; u.pitch = +$('pitch').value; u.volume = +$('volume').value;
+
+  u.onstart = () => { log(`▶ start (${v ? v.name : u.lang})`); $('pausa').textContent = '⏸'; };
+  u.onend = () => { log('■ end'); $('anteprima').textContent = ''; };
+  u.onerror = e => log(`✖ errore: ${e.error}`);
+  u.onpause = () => log('⏸ pausa');
+  u.onresume = () => log('▶ ripresa');
+  // Evidenzia la parola letta (non tutte le voci mandano l'evento "boundary")
+  u.onboundary = e => {
+    if (e.name && e.name !== 'word') return;
+    const fine = testo.slice(e.charIndex).search(/\s|$/) + e.charIndex;
+    const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    $('anteprima').innerHTML = esc(testo.slice(0, e.charIndex)) + `<span class="parola">${esc(testo.slice(e.charIndex, fine))}</span>` + esc(testo.slice(fine));
+  };
+  sintesi.speak(u);
+}
+
+function pausa() {
+  if (sintesi.paused) { sintesi.resume(); $('pausa').textContent = '⏸'; }
+  else if (sintesi.speaking) { sintesi.pause(); $('pausa').textContent = '▶'; }
+}
+
+if (sintesi) {
+  caricaVoci();
+  sintesi.addEventListener?.('voiceschanged', caricaVoci);
+  sintesi.onvoiceschanged = caricaVoci;
+  // Alcuni browser mobili non mandano mai voiceschanged: riprova qualche volta
+  let tentativi = 0;
+  const t = setInterval(() => { if (voci.length || ++tentativi > 10) { clearInterval(t); if (!voci.length) stato('Nessuna voce trovata. Su iPhone prova a toccare ▶ Parla una volta.', true); } else caricaVoci(); }, 500);
+
+  $('lingua').onchange = riempiVoci;
+  $('solo-locali').onchange = riempiVoci;
+  ['rate', 'pitch', 'volume'].forEach(id => $(id).oninput = () => $('o-' + id).textContent = $(id).value);
+  $('parla').onclick = parla;
+  $('pausa').onclick = pausa;
+  $('stop').onclick = () => { sintesi.cancel(); $('pausa').textContent = '⏸'; $('anteprima').textContent = ''; };
+}
+</script>
+</body>
+</html>

@@ -135,6 +135,7 @@ button { font-family: inherit; cursor: pointer; border: none; }
   <div class="animaux-defile">🐱 🐰 🐢 🐝 🐟 🦊</div>
   <p class="sous-titre">Un animal se cache derrière un nombre.<br>Trouve combien il vaut !</p>
   <div class="total-etoiles">⭐ <span id="acc-etoiles">0</span> étoiles</div>
+  <button id="acc-voix" class="btn-moyen"></button>
   <div id="niveaux" class="niveaux"></div>
   <button id="btn-jouer" class="btn-gros">Jouer ▶</button>
 </section>
@@ -144,7 +145,7 @@ button { font-family: inherit; cursor: pointer; border: none; }
   <header class="barre-haut">
     <button id="btn-maison" class="btn-rond" title="Accueil">🏠</button>
     <div id="progression" class="progression"></div>
-    <button id="btn-voix" class="btn-rond" title="Écouter la question">🔊</button>
+    <button id="btn-voix" class="btn-rond"></button>
   </header>
 
   <div id="question" class="question"></div>
@@ -203,13 +204,13 @@ const hasard = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const choisir = t => t[Math.floor(Math.random() * t.length)];
 
 function charger() {
-  try { return Object.assign({ etoiles: 0, niveau: 0 }, JSON.parse(localStorage.getItem(CLE))); }
-  catch { return { etoiles: 0, niveau: 0 }; }
+  try { return Object.assign({ etoiles: 0, niveau: 0, voix: false }, JSON.parse(localStorage.getItem(CLE))); }
+  catch { return { etoiles: 0, niveau: 0, voix: false }; }
 }
 function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); }
 
 function parler(texte) {
-  if (!('speechSynthesis' in window)) return;
+  if (!etat.voix || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texte);
   u.lang = 'fr-FR'; u.rate = 0.9;
@@ -477,7 +478,23 @@ document.addEventListener('keydown', ev => {
 // ── Boutons ──
 $('btn-jouer').onclick = demarrer;
 $('btn-maison').onclick = afficherAccueil;
-$('btn-voix').onclick = () => parler(texteQuestion(session[indice]));
+function afficherVoix() {
+  const t = etat.voix ? 'Voix activée : clic pour couper' : 'Voix coupée : clic pour activer';
+  $('btn-voix').textContent = etat.voix ? '🔊' : '🔇';
+  $('btn-voix').title = t;
+  $('acc-voix').textContent = etat.voix ? '🔊 Voix : oui' : '🔇 Voix : non';
+  $('acc-voix').title = t;
+}
+function basculerVoix() {
+  etat.voix = !etat.voix;
+  sauver();
+  if (!etat.voix && 'speechSynthesis' in window) speechSynthesis.cancel();
+  afficherVoix();
+  if (etat.voix && $('ecran-jeu').classList.contains('actif')) parler(texteQuestion(session[indice]));
+}
+$('btn-voix').onclick = basculerVoix;
+$('acc-voix').onclick = basculerVoix;
+afficherVoix();
 $('btn-aide').onclick = montrerAide;
 $('btn-suivant').onclick = suivant;
 $('btn-encore').onclick = demarrer;

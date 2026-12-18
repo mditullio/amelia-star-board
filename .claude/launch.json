@@ -36,6 +36,18 @@
         "animal-cache"
       ],
       "port": 8767
+    },
+    {
+      "name": "test-voce",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8768",
+        "--directory",
+        "test-voce"
+      ],
+      "port": 8768
     }
   ]
 }
