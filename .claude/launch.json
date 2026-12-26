@@ -48,6 +48,18 @@
         "test-voce"
       ],
       "port": 8768
+    },
+    {
+      "name": "calcul-simple",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8769",
+        "--directory",
+        "calcul-simple"
+      ],
+      "port": 8769
     }
   ]
 }

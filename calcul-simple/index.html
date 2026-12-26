@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f0e0ff">
+<title>Addizioni e sottrazioni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Stessi colori di "calcul-en-colonnes": decine = blu, unità = verde */
+:root {
+  --fond: #f0e0ff;
+  --carte: #fff8fd;
+  --violet: #7a24bb;
+  --violet-clair: #c9a2ec;
+  --bordo: #e4cdf5;
+  --rose: #e0569b;
+  --texte: #3b2350;
+  --u: #1f9d55;
+  --d: #2f6fd6;
+  --ok: #22a35a;
+  --faux: #e5484d;
+  --ombre: 0 8px 30px #b57bee33;
+  --cubo: 20px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 600px 400px at 0% 0%, #f8e6ff 0%, transparent 70%),
+    radial-gradient(ellipse 500px 400px at 100% 100%, #ffe4f5 0%, transparent 70%),
+    var(--fond);
+  font-family: 'Nunito', 'Segoe UI', sans-serif;
+  color: var(--texte);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+button { font-family: inherit; cursor: pointer; border: none; touch-action: manipulation; color: inherit; }
+.cache { display: none !important; }
+
+/* ── Barra in alto ───────────────────────── */
+.barra {
+  display: flex; align-items: center; gap: 12px;
+  max-width: 1000px; margin: 0 auto 16px;
+}
+.btn-rond {
+  width: 48px; height: 48px; flex-shrink: 0;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 22px;
+  display: flex; align-items: center; justify-content: center;
+  text-decoration: none;
+  box-shadow: 0 3px 10px #b57bee33;
+}
+.titolo {
+  font-family: 'Baloo 2', sans-serif;
+  font-size: clamp(24px, 4vw, 40px);
+  color: var(--violet);
+  line-height: 1;
+}
+
+/* scelta dell'operazione */
+.scelta {
+  margin-left: auto;
+  display: flex;
+  background: #fff;
+  border: 3px solid var(--bordo);
+  border-radius: 99px;
+  padding: 4px;
+  gap: 4px;
+}
+.scelta button {
+  font-size: 18px; font-weight: 900;
+  padding: 8px 18px;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--violet-clair);
+  white-space: nowrap;
+}
+.scelta button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #a04de0, var(--violet));
+  color: #fff;
+}
+.scelta .segno { font-family: 'Baloo 2', sans-serif; font-size: 22px; }
+
+/* ── Zona di gioco ───────────────────────── */
+.zona {
+  display: flex; gap: 24px;
+  justify-content: center; align-items: flex-start;
+  flex-wrap: wrap;
+  max-width: 1000px; margin: 0 auto;
+}
+.carta {
+  background: var(--carte);
+  border-radius: 28px;
+  box-shadow: var(--ombre);
+  padding: 28px 32px;
+}
+
+/* ── Il calcolo ──────────────────────────── */
+.carta-calcolo { flex: 1 1 520px; max-width: 600px; }
+
+.calcolo {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  column-gap: 10px;
+  row-gap: 18px;
+  align-items: center;
+  justify-items: center;
+}
+.segno-op {
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 64px; line-height: 1;
+  color: var(--violet);
+}
+
+.casella {
+  width: 100%; max-width: 140px;
+  height: 112px;
+  border: 4px dashed #d7bdee;
+  border-radius: 18px;
+  background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 76px; line-height: 1;
+  color: var(--texte);
+  transition: border-color .2s, background .2s;
+}
+.casella.vuota::before { content: '?'; color: #e4d4f2; }
+.casella.attiva {
+  border: 5px solid var(--violet);
+  animation: lueur 1.3s ease-in-out infinite;
+}
+@keyframes lueur {
+  0%, 100% { box-shadow: 0 0 0 0 #7a24bb55; }
+  50% { box-shadow: 0 0 0 10px #7a24bb00; }
+}
+.casella.risultato { border-color: #f4b8d6; }
+.casella.risultato.attiva { border-color: var(--rose); }
+.casella.ok, .casella.ok.attiva { border: 4px solid var(--ok); background: #effbf3; color: var(--ok); animation: saut .6s ease-out; }
+.casella.faux, .casella.faux.attiva { border: 4px solid var(--faux); color: var(--faux); animation: secoue .45s; }
+@keyframes saut {
+  30% { transform: translateY(-14px) scale(1.08); }
+  60% { transform: translateY(0) scale(.97); }
+}
+@keyframes secoue {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-7px); }
+  80% { transform: translateX(7px); }
+}
+
+/* ── Aiuto: barrette da 10 e cubetti da 1 ── */
+.blocchi {
+  align-self: start;
+  width: 100%;
+  min-height: 40px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.calcolo:not(.aiuto) .blocchi { display: none; }
+.decine { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.unita { display: grid; grid-template-columns: repeat(5, var(--cubo)); gap: 4px; }
+.dieci, .uno { position: relative; cursor: pointer; transition: opacity .2s, transform .1s; }
+.dieci:active, .uno:active { transform: scale(.9); }
+.dieci {
+  width: calc(var(--cubo) * .65); height: calc(var(--cubo) * 10 * .6);
+  border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, var(--d) 0 calc(var(--cubo) * .5), #ffffffaa 0 calc(var(--cubo) * .6));
+}
+.uno { width: var(--cubo); height: var(--cubo); border-radius: 5px; background: var(--u); }
+.tolto { opacity: .3; }
+.tolto::after {
+  content: '';
+  position: absolute; inset: -2px;
+  background:
+    linear-gradient(45deg, transparent 42%, var(--faux) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--faux) 42% 58%, transparent 58%);
+}
+.legenda {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  text-align: center;
+  font-weight: 800; font-size: 16px;
+  color: var(--violet);
+  background: #f6ecff;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.calcolo:not(.aiuto) .legenda { display: none; }
+
+/* ── Colonna di destra ───────────────────── */
+.carta-lato { flex: 0 1 360px; display: flex; flex-direction: column; gap: 18px; }
+
+.bolla {
+  background: #fff;
+  border: 3px solid var(--bordo);
+  border-radius: 22px;
+  padding: 14px 18px;
+  min-height: 86px;
+  display: flex; align-items: center; gap: 12px;
+  font-size: 21px; font-weight: 800; line-height: 1.3;
+}
+.bolla .emoji { font-size: 40px; line-height: 1; }
+.bolla.ok { border-color: var(--ok); background: #effbf3; }
+.bolla.ok .emoji { animation: pop .5s; }
+.bolla.faux { border-color: #f6b8ba; background: #fff3f3; }
+@keyframes pop {
+  0% { transform: scale(.4); }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.tastierino { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tasto {
+  height: 66px;
+  border-radius: 18px;
+  background: #fff;
+  border: 3px solid var(--bordo);
+  box-shadow: 0 5px 0 var(--bordo);
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 36px;
+  color: var(--violet);
+  transition: transform .08s, box-shadow .08s;
+}
+.tasto:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--bordo); }
+.tasto.piccolo { font-family: 'Nunito', sans-serif; font-size: 26px; }
+
+.azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn {
+  font-size: 22px; font-weight: 900;
+  padding: 14px 10px;
+  border-radius: 18px;
+}
+.btn-aiuto { background: #fff3d6; color: #a45d00; border: 3px solid #ffd27a; }
+.btn-aiuto[aria-pressed="true"] { background: #ffd27a; }
+.btn-nuovo { background: #fff; color: var(--violet); border: 3px solid var(--violet-clair); }
+.btn-controlla {
+  grid-column: 1 / -1;
+  font-size: 28px;
+  color: #fff;
+  background: linear-gradient(180deg, #34c072, var(--ok));
+  box-shadow: 0 6px 0 #157a40;
+  transition: transform .08s, box-shadow .08s;
+}
+.btn-controlla:active { transform: translateY(5px); box-shadow: 0 1px 0 #157a40; }
+
+/* ── Telefono ────────────────────────────── */
+@media (max-width: 700px) {
+  :root { --cubo: 13px; }
+  .barra { flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .btn-rond { width: 42px; height: 42px; font-size: 20px; }
+  .scelta { margin: 0; width: 100%; order: 3; }
+  .scelta button { flex: 1; font-size: 17px; padding: 8px 6px; }
+  .zona { gap: 14px; }
+  .carta { padding: 18px 12px; border-radius: 22px; }
+  .carta-calcolo, .carta-lato { flex: 1 1 100%; max-width: none; }
+  .calcolo { column-gap: 4px; row-gap: 12px; }
+  .segno-op { font-size: 44px; }
+  .casella { height: 84px; font-size: 54px; border-radius: 14px; }
+  .bolla { min-height: 64px; font-size: 18px; padding: 10px 14px; }
+  .bolla .emoji { font-size: 32px; }
+  .carta-lato { gap: 12px; }
+  .tastierino { gap: 8px; }
+  .tasto { height: 54px; font-size: 30px; border-radius: 14px; }
+  .btn { font-size: 19px; padding: 11px 8px; border-radius: 14px; }
+  .btn-controlla { font-size: 24px; }
+  .legenda { font-size: 14px; }
+}
+@media (max-width: 360px) {
+  :root { --cubo: 11px; }
+  .casella { height: 74px; font-size: 46px; }
+  .segno-op { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <a class="btn-rond" href="../" title="Tutti i giochi">🏠</a>
+  <h1 class="titolo">Calcoli di Amelia</h1>
+  <div class="scelta" role="group" aria-label="Operazione">
+    <button data-op="+" aria-pressed="true"><span class="segno">+</span> Addizione</button>
+    <button data-op="-" aria-pressed="false"><span class="segno">−</span> Sottrazione</button>
+  </div>
+</header>
+
+<main class="zona">
+  <section class="carta carta-calcolo">
+    <div id="calcolo" class="calcolo">
+      <button class="casella" data-campo="a" aria-label="Primo numero"></button>
+      <span class="segno-op" id="segno">+</span>
+      <button class="casella" data-campo="b" aria-label="Secondo numero"></button>
+      <span class="segno-op">=</span>
+      <button class="casella risultato" data-campo="r" aria-label="Risultato"></button>
+
+      <div class="legenda" id="legenda"></div>
+      <div class="blocchi" data-blocchi="a"></div>
+      <span></span>
+      <div class="blocchi" data-blocchi="b"></div>
+      <span></span>
+      <span></span>
+    </div>
+  </section>
+
+  <section class="carta carta-lato">
+    <div id="bolla" class="bolla" aria-live="polite">
+      <span class="emoji" id="bolla-emoji">✏️</span>
+      <span id="bolla-testo"></span>
+    </div>
+
+    <div id="tastierino" class="tastierino"></div>
+
+    <div class="azioni">
+      <button id="btn-aiuto" class="btn btn-aiuto" aria-pressed="false">🧱 Aiuto</button>
+      <button id="btn-nuovo" class="btn btn-nuovo">🔄 Nuovo</button>
+      <button id="btn-controlla" class="btn btn-controlla">Controlla ✓</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const CIFRE = { a: 2, b: 2, r: 3 };          // operandi fino a 99, risultato fino a 198
+const ORDINE = ['a', 'b', 'r'];
+const MEMORIA = 'calcul-simple.op';
+
+const stato = {
+  op: localStorage.getItem(MEMORIA) === '-' ? '-' : '+',
+  valori: { a: '', b: '', r: '' },
+  attiva: 'a',
+  aiuto: false,
+};
+
+const $ = (s) => document.querySelector(s);
+const caselle = Object.fromEntries([...document.querySelectorAll('.casella')].map((c) => [c.dataset.campo, c]));
+
+// ── Tastierino ──────────────────────────────
+const tasti = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '➜'];
+for (const t of tasti) {
+  const b = document.createElement('button');
+  b.className = 'tasto' + (/\d/.test(t) ? '' : ' piccolo');
+  b.textContent = t;
+  b.title = t === '⌫' ? 'Cancella' : t === '➜' ? 'Casella successiva' : '';
+  b.addEventListener('click', () => premi(t));
+  $('#tastierino').appendChild(b);
+}
+
+function premi(t) {
+  const campo = stato.attiva;
+  const v = stato.valori[campo];
+  if (/\d/.test(t)) {
+    if (v.length >= CIFRE[campo]) return;
+    stato.valori[campo] = v === '0' ? t : v + t;
+    cambiato(campo);
+    // il primo e il secondo numero passano avanti da soli quando sono pieni
+    if (campo !== 'r' && stato.valori[campo].length === CIFRE[campo]) attiva(prossima(campo));
+  } else if (t === '⌫') {
+    if (v) { stato.valori[campo] = v.slice(0, -1); cambiato(campo); }
+    else if (campo !== 'a') attiva(ORDINE[ORDINE.indexOf(campo) - 1]);
+  } else if (t === '➜') {
+    attiva(prossima(campo));
+  }
+}
+
+const prossima = (campo) => ORDINE[(ORDINE.indexOf(campo) + 1) % ORDINE.length];
+
+function attiva(campo) {
+  stato.attiva = campo;
+  for (const [k, c] of Object.entries(caselle)) c.classList.toggle('attiva', k === campo);
+}
+
+function cambiato(campo) {
+  for (const c of Object.values(caselle)) c.classList.remove('ok', 'faux');
+  if (campo !== 'r') disegnaBlocchi(campo);
+  mostra();
+  consiglio();
+}
+
+function mostra() {
+  for (const [k, c] of Object.entries(caselle)) {
+    c.textContent = stato.valori[k];
+    c.classList.toggle('vuota', stato.valori[k] === '');
+  }
+}
+
+// ── Messaggi ────────────────────────────────
+function bolla(emoji, testo, tipo = '') {
+  $('#bolla-emoji').textContent = emoji;
+  $('#bolla-testo').textContent = testo;
+  const el = $('#bolla');
+  el.className = 'bolla';
+  if (tipo) { void el.offsetWidth; el.classList.add(tipo); }
+}
+
+function consiglio() {
+  const { a, b, r } = stato.valori;
+  if (stato.op === '-' && a !== '' && b !== '' && +b > +a) {
+    return bolla('🤔', 'Nella sottrazione il primo numero deve essere più grande.', 'faux');
+  }
+  if (a === '' || b === '') return bolla('✏️', 'Scrivi i due numeri.');
+  if (r === '') return bolla('🧠', 'Quanto fa? Scrivi il risultato.');
+  bolla('👉', 'Premi «Controlla».');
+}
+
+// ── Aiuto ───────────────────────────────────
+function disegnaBlocchi(campo) {
+  const box = document.querySelector(`[data-blocchi="${campo}"]`);
+  box.innerHTML = '';
+  const n = stato.valori[campo] === '' ? 0 : +stato.valori[campo];
+  const decine = document.createElement('div');
+  decine.className = 'decine';
+  const unita = document.createElement('div');
+  unita.className = 'unita';
+  for (let i = 0; i < Math.floor(n / 10); i++) decine.appendChild(blocco('dieci'));
+  for (let i = 0; i < n % 10; i++) unita.appendChild(blocco('uno'));
+  if (decine.children.length) box.appendChild(decine);
+  if (unita.children.length) box.appendChild(unita);
+}
+
+function blocco(tipo) {
+  const el = document.createElement('div');
+  el.className = tipo;
+  el.title = tipo === 'dieci' ? '10' : '1';
+  el.addEventListener('click', () => el.classList.toggle('tolto'));
+  return el;
+}
+
+function legenda() {
+  $('#legenda').textContent = stato.op === '+'
+    ? '🟦 = 10   🟩 = 1   Conta tutti i blocchi!'
+    : '🟦 = 10   🟩 = 1   Tocca i blocchi per toglierli.';
+}
+
+// ── Operazione ──────────────────────────────
+function scegli(op) {
+  stato.op = op;
+  localStorage.setItem(MEMORIA, op);
+  $('#segno').textContent = op === '+' ? '+' : '−';
+  for (const b of document.querySelectorAll('.scelta button')) b.setAttribute('aria-pressed', b.dataset.op === op);
+  document.title = op === '+' ? 'Addizioni per Amelia' : 'Sottrazioni per Amelia';
+  stato.valori.r = '';
+  disegnaBlocchi('a'); disegnaBlocchi('b');
+  legenda();
+  cambiato('r');
+  attiva(stato.valori.a === '' ? 'a' : stato.valori.b === '' ? 'b' : 'r');
+}
+
+// ── Controllo ───────────────────────────────
+function controlla() {
+  const { a, b, r } = stato.valori;
+  const manca = ORDINE.find((k) => stato.valori[k] === '');
+  if (manca) {
+    attiva(manca);
+    return bolla('✏️', manca === 'r' ? 'Scrivi prima il risultato.' : 'Manca un numero.');
+  }
+  if (stato.op === '-' && +b > +a) return consiglio();
+
+  const giusto = stato.op === '+' ? +a + +b : +a - +b;
+  const c = caselle.r;
+  c.classList.remove('ok', 'faux');
+  void c.offsetWidth;
+  if (+r === giusto) {
+    c.classList.add('ok');
+    const lodi = ['Bravissima Amelia!', 'Perfetto!', 'Esatto, brava!', 'Super!'];
+    bolla(['🎉', '⭐', '😊', '❤️'][Math.floor(Math.random() * 4)], lodi[Math.floor(Math.random() * lodi.length)], 'ok');
+  } else {
+    c.classList.add('faux');
+    bolla('💪', stato.aiuto ? 'Quasi! Conta di nuovo i blocchi.' : 'Quasi! Riprova, o chiedi aiuto 🧱', 'faux');
+    attiva('r');
+  }
+}
+
+function nuovo() {
+  stato.valori = { a: '', b: '', r: '' };
+  disegnaBlocchi('a'); disegnaBlocchi('b');
+  cambiato('r');
+  attiva('a');
+}
+
+// ── Eventi ──────────────────────────────────
+for (const [k, c] of Object.entries(caselle)) c.addEventListener('click', () => attiva(k));
+for (const b of document.querySelectorAll('.scelta button')) b.addEventListener('click', () => scegli(b.dataset.op));
+$('#btn-controlla').addEventListener('click', controlla);
+$('#btn-nuovo').addEventListener('click', nuovo);
+$('#btn-aiuto').addEventListener('click', () => {
+  stato.aiuto = !stato.aiuto;
+  $('#btn-aiuto').setAttribute('aria-pressed', stato.aiuto);
+  $('#calcolo').classList.toggle('aiuto', stato.aiuto);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^\d$/.test(e.key)) premi(e.key);
+  else if (e.key === 'Backspace') premi('⌫');
+  else if (e.key === 'Tab' || e.key === 'ArrowRight') { e.preventDefault(); premi('➜'); }
+  else if (e.key === 'ArrowLeft') attiva(ORDINE[(ORDINE.indexOf(stato.attiva) + 2) % 3]);
+  else if (e.key === 'Enter') { e.preventDefault(); controlla(); }
+  else if (e.key === '+') scegli('+');
+  else if (e.key === '-') scegli('-');
+});
+
+scegli(stato.op);
+</script>
+</body>
+</html>
